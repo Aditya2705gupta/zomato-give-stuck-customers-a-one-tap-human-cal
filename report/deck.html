@@ -6,38 +6,207 @@
   <style>
     /* Product deck: 16:9 landscape slides, one point per slide. check.sh prints it to report/report.pdf. */
     @page { size: 13.333in 7.5in; margin: 0; }
+    :root { --text: #1d1f22; --text-2: #5b6068; --line: #dedfdb; --accent: #1b5fc1; --green: #1d7a46; --amber: #9a5b00; --bar: #8b9096; }
     * { box-sizing: border-box; }
-    body { margin: 0; font: 20px/1.4 Helvetica, Arial, sans-serif; color: #1c1e21; }
-    section { width: 13.333in; height: 7.5in; padding: 0.7in 0.8in; page-break-after: always; overflow: hidden;
+    body { margin: 0; font: 20px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--text); }
+    section { width: 13.333in; height: 7.5in; padding: 0.65in 0.8in; page-break-after: always; overflow: hidden;
               display: flex; flex-direction: column; gap: 0.25in; }
     section:last-child { page-break-after: auto; }
     h1 { font-size: 40px; margin: 0; line-height: 1.15; }
-    h2 { font-size: 30px; margin: 0; line-height: 1.2; }   /* the slide's point, as a full sentence */
-    .sub { color: #65676b; font-size: 18px; }
+    h2 { font-size: 30px; margin: 0; line-height: 1.2; }
+    p { margin: 0; }
+    .sub { color: var(--text-2); font-size: 18px; }
     .cols { display: flex; gap: 0.5in; flex: 1; min-height: 0; }
     .cols > * { flex: 1; min-width: 0; }
-    img { max-width: 100%; max-height: 4.6in; object-fit: contain; border: 1px solid #e4e6eb; border-radius: 8px; }
-    blockquote { margin: 0; padding-left: 16px; border-left: 3px solid #0866ff; color: #444; }
-    table { border-collapse: collapse; font-size: 17px; }
-    th, td { border-bottom: 1px solid #e4e6eb; padding: 6px 12px; text-align: left; }
-    footer { margin-top: auto; font-size: 13px; color: #65676b; }
+    img { max-width: 100%; max-height: 4.6in; object-fit: contain; border: 1px solid var(--line); border-radius: 8px; }
+    .shots { display: flex; gap: 0.3in; align-items: flex-start; }
+    .shots figure { margin: 0; flex: 1; display: flex; flex-direction: column; gap: 8px; font-size: 16px; color: var(--text-2); }
+    blockquote { margin: 0 0 18px; padding-left: 16px; border-left: 3px solid var(--line); font-size: 22px; }
+    blockquote cite { display: block; font-style: normal; font-size: 15px; color: var(--text-2); margin-top: 4px; }
+    table { border-collapse: collapse; font-size: 18px; }
+    th, td { border-bottom: 1px solid var(--line); padding: 8px 14px; text-align: left; }
+    td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+    tr.pick td { font-weight: 700; }
+    .big { font-size: 64px; font-weight: 700; line-height: 1; }
+    .chain { display: flex; flex-direction: column; gap: 10px; }
+    .chain div { border-left: 3px solid var(--line); padding: 4px 0 4px 14px; }
+    .chain div b { display: block; }
+    .chain div span { font-size: 15px; color: var(--text-2); }
+    .chain div.root { border-color: var(--accent); }
+    .bars { display: flex; align-items: flex-end; gap: 14px; height: 3.4in; border-bottom: 1px solid var(--text-2); }
+    .bars div { flex: 1; background: var(--bar); position: relative; }
+    .bars div.hi { background: var(--amber); }
+    .bars div span { position: absolute; top: -26px; width: 100%; text-align: center; font-size: 16px; }
+    .labels { display: flex; gap: 14px; font-size: 15px; color: var(--text-2); }
+    .labels span { flex: 1; text-align: center; }
+    .hbar { display: grid; grid-template-columns: 3.6in 1fr 0.9in; gap: 14px; align-items: center; margin-bottom: 18px; }
+    .hbar .t { height: 26px; background: #eef0f2; }
+    .hbar .f { height: 100%; background: var(--bar); }
+    .chatcol { border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 8px; font-size: 16px; }
+    .b { background: #eef0f2; padding: 6px 10px; border-radius: 8px; align-self: flex-start; max-width: 90%; }
+    .m { background: #dfe9f8; padding: 6px 10px; border-radius: 8px; align-self: flex-end; }
+    .dead { background: #f6e9e9; color: #8a2a2a; padding: 6px 10px; border-radius: 8px; }
+    .card { border: 2px solid var(--accent); padding: 10px; border-radius: 8px; }
+    .btn { display: inline-block; background: var(--accent); color: #fff; padding: 6px 12px; border-radius: 6px; margin-top: 6px; font-weight: 600; }
+    ul { margin: 0; padding-left: 22px; } li { margin-bottom: 10px; }
+    footer { margin-top: auto; font-size: 13px; color: var(--text-2); }
   </style>
 </head>
 <body>
-  <!-- 10–12 slides. Headline = the point. Few words, one real screen or one chart per slide. -->
   <section>
     <h1>Give stuck customers a one-tap human callback</h1>
-    <p class="sub">An independent product case study on Zomato by Aditya Gupta, NSUT.</p>
-    <footer>Not affiliated with or endorsed by Zomato.</footer>
+    <p class="sub">An independent product case study on Zomato by Aditya Gupta, B.Tech, NSUT. December 2026.</p>
+    <p style="max-width:9in">When the support bot fails a customer twice on a live order, offer a call from a person. Sized on
+      20,810 synthetic support chats, with a clickable prototype.</p>
+    <footer>Not affiliated with or endorsed by Zomato. Chat data is synthetic, shaped to public reviews; real numbers will differ.</footer>
   </section>
-  <section><h2>REPLACE: the problem, in one sentence</h2></section>
-  <section><h2>REPLACE: who feels it</h2><!-- 2–3 real review quotes from RESEARCH.md, with sources --></section>
-  <section><h2>REPLACE: where it happens in the journey</h2><!-- real screens from report/screens/ --></section>
-  <section><h2>REPLACE: the root cause</h2><!-- the why chain, with evidence --></section>
-  <section><h2>REPLACE: the fix</h2><!-- one feature to add, change or remove; before and after --></section>
-  <section><h2>REPLACE: try the prototype</h2><!-- screenshot + live link --></section>
-  <section><h2>REPLACE: how we know it worked</h2><!-- success metric, guardrail, A/B plan, sizing from the code --></section>
-  <section><h2>REPLACE: risks and trade-offs</h2></section>
-  <section><h2>REPLACE: what I'd do next</h2><!-- and how I used AI, and how I checked it --></section>
+
+  <section>
+    <h2>A customer with a late order can reach a bot, but not a person</h2>
+    <div class="cols">
+      <div>
+        <p class="big">~6 of 15</p>
+        <p class="sub" style="margin-top:10px">recent Play Store reviews I could read (Jun–Nov 2026) complain about support that is automated,
+          unreachable or gives no fix. It ties with late delivery as the top theme.</p>
+      </div>
+      <div>
+        <p>The app listing promises 24×7 support.</p>
+        <p style="margin-top:14px">In my walk through the app, the support chat had no text box, no call option and no
+          "talk to a person". The only controls were order cards and "End chat".</p>
+      </div>
+    </div>
+    <footer>Sources: chrome-stats.com/d/com.application.zomato; play.google.com/store/apps/details?id=com.application.zomato; research/teardown.md (18 Dec 2026).</footer>
+  </section>
+
+  <section>
+    <h2>Customers say trust breaks when the bot loops and no one answers</h2>
+    <div>
+      <blockquote>"Whenever there is a critical issue like missing items or poor food quality, there is zero live support available.
+        You are forced into an automated loop that just tells you to 'drop an email.'"<cite>Google Play review, 18 Sep 2026</cite></blockquote>
+      <blockquote>"When I tried to reach the customer service, no one picked the call."<cite>Google Play review, Nov 2026</cite></blockquote>
+      <blockquote>"Missing items should be refunded quickly, without bot loops and email waits."<cite>Google Play review, 30 Nov 2026, via chrome-stats</cite></blockquote>
+    </div>
+    <footer>Quotes are verbatim excerpts collected in the research for this project. Reviewer names removed.</footer>
+  </section>
+
+  <section>
+    <h2>Getting to support takes 3 taps and 6 swipes, and ends at a bot with no exit</h2>
+    <div class="shots">
+      <figure><img src="screens/08_profile_help_buried.png" alt="Profile list with Online ordering help as the 6th row">Help is the 6th row of "Food delivery" in the profile</figure>
+      <figure><img src="screens/10_order_detail_support_link.png" alt="Order details header with a small Support link">From an order, "Support" is a small link<img src="screens/09_profile_more_no_help.png" alt="More section of the profile with no help entry" style="margin-top:12px">"More" has no help entry</figure>
+      <figure><img src="screens/11_support_bot_select_order.png" alt="Support chat asking to select an order, name and orders covered" style="max-height:4.4in">The bot asks to pick the order again; only "End chat" otherwise</figure>
+    </div>
+    <footer>Screens from my phone, 18 Dec 2026, cropped; name and orders covered. I stopped before picking an order, so what the bot says next comes from reviews.</footer>
+  </section>
+
+  <section>
+    <h2>The root cause: the app has no signal for "this customer is stuck"</h2>
+    <div class="chain">
+      <div><b>Customers leave support without a fix and stop trusting the app</b><span>Reviews: "zero live support", "no one picked the call"</span></div>
+      <div><b>Why? The bot is the only path, and it has no exit to a person</b><span>Screen 11: order cards and "End chat", nothing else</span></div>
+      <div><b>Why? Bot flows end in "drop an email" when they fail</b><span>Review, Sep 2026: "an automated loop that just tells you to 'drop an email'"</span></div>
+      <div class="root"><b>Why? Nothing counts failed answers on a live order and hands the chat over</b><span>In the synthetic sample, 33.8% of active-order chats fail the bot at least twice</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>About 1 in 6 chats is a stuck customer: 15.9% overall, 19.1% in a rush week</h2>
+    <p class="sub">Share of all support chats on an active order where the bot failed twice or more, by week</p>
+    <div style="padding-top:30px">
+      <div class="bars">
+        <div style="height:84.8%"><span>16.2%</span></div><div style="height:79.6%"><span>15.2%</span></div>
+        <div style="height:81.7%"><span>15.6%</span></div><div style="height:78.0%"><span>14.9%</span></div>
+        <div style="height:78.0%"><span>14.9%</span></div><div class="hi" style="height:100%"><span>19.1%</span></div>
+        <div style="height:80.6%"><span>15.4%</span></div><div style="height:77.5%"><span>14.8%</span></div>
+      </div>
+      <div class="labels"><span>Week 1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6 (rain)</span><span>7</span><span>8</span></div>
+    </div>
+    <footer>Synthetic: 20,810 chats over 8 weeks. Query weekly_callback_pool in sql/queries.sql. Late delivery is 61.3% of the stuck chats.</footer>
+  </section>
+
+  <section>
+    <h2>Over half of them are still unresolved after 48 hours, and they reorder far less</h2>
+    <p class="sub">Share who order again within 30 days, by how the chat ended</p>
+    <div style="margin-top:20px">
+      <div class="hbar"><span>Bot fixed it first try</span><div class="t"><div class="f" style="width:73.3%"></div></div><b>73.3%</b></div>
+      <div class="hbar"><span>Bot fixed it after a retry</span><div class="t"><div class="f" style="width:65.3%"></div></div><b>65.3%</b></div>
+      <div class="hbar"><span>Stuck and still unresolved</span><div class="t"><div class="f" style="width:40.4%;background:var(--amber)"></div></div><b>40.4%</b></div>
+    </div>
+    <p>53.7% of stuck chats are unresolved 48 hours later. Email rarely helps a live order: by then the food has arrived or not.</p>
+    <footer>Synthetic: the reorder rates are assumptions built into generate_dataset.py, so this slide shows the logic of the sizing, not a finding about real customers. Query reorder_by_outcome.</footer>
+  </section>
+
+  <section>
+    <h2>The fix: after two failed answers on a live order, offer a call from a person</h2>
+    <div class="cols">
+      <div class="chatcol"><b>Today</b>
+        <div class="b">Your order is on the way. Did this help?</div><div class="m">No, it is already very late</div>
+        <div class="b">You can cancel. A 100% cancellation fee applies. Did this help?</div><div class="m">No, I want to talk to someone</div>
+        <div class="b">Please drop us an email.</div><div class="dead">Chat ended. No way to reach a person.</div></div>
+      <div class="chatcol"><b>With callback</b>
+        <div class="b">Your order is on the way. Did this help?</div><div class="m">No, it is already very late</div>
+        <div class="b">You can cancel. A 100% cancellation fee applies. Did this help?</div><div class="m">No, I want to talk to someone</div>
+        <div class="card"><b>Talk to a person about this order</b><br><span style="font-size:14px">An agent calls you. Your order and this chat go with the call.</span><br><span class="btn">Request a callback</span></div></div>
+      <div><b>Trigger rules, first version</b>
+        <ul style="margin-top:10px;font-size:18px">
+          <li>Order is active (placed, not yet delivered)</li>
+          <li>The bot failed twice in this chat ("No" to "Did this help?")</li>
+          <li>One callback per order</li>
+          <li>Not a general support rework: every other chat stays as it is</li>
+        </ul></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>The prototype lets the support team pick the trigger and see the cost</h2>
+    <img src="screens/prototype.png" alt="Prototype: chat mock with callback card, trigger controls and sizing" style="max-height:5.2in;align-self:flex-start">
+    <footer>app/index.html. Click through the chat in both versions; change the threshold, order states, take-up and minutes per call.</footer>
+  </section>
+
+  <section>
+    <h2>Two failed answers is the middle ground: about 56 agent-minutes per reorder protected</h2>
+    <table>
+      <tr><th>Offer the callback after</th><th class="n">Eligible chats</th><th class="n">Agent hours</th><th class="n">Reorders protected</th><th class="n">Agent min per reorder</th></tr>
+      <tr><td>1 failed answer</td><td class="n">2,987</td><td class="n">179.2</td><td class="n">162.1</td><td class="n">66.3</td></tr>
+      <tr class="pick"><td>2 failed answers (proposed)</td><td class="n">1,589</td><td class="n">95.3</td><td class="n">102.2</td><td class="n">56.0</td></tr>
+      <tr><td>3 failed answers</td><td class="n">829</td><td class="n">49.7</td><td class="n">66.5</td><td class="n">44.9</td></tr>
+    </table>
+    <p>Three is cheaper per reorder, but it makes a customer with late food fail the bot three times first. One doubles the load.</p>
+    <footer>Per 10,000 chats, active orders only. Assumptions: 60% tap the card, 6 agent-minutes per call, 80% of calls fix the issue. analysis.py.</footer>
+  </section>
+
+  <section>
+    <h2>Success is more stuck chats fixed, without the bot getting worse</h2>
+    <div class="cols">
+      <div><ul>
+        <li><b>Success metric:</b> share of callback-eligible chats resolved within 48 hours. Today 46.3% in the sample.</li>
+        <li><b>Guardrails:</b> agent-minutes per 1,000 chats stays within the agreed budget; the bot's first-try fix rate does not fall (people should not learn to fail the bot to get a call).</li>
+        <li><b>Later read:</b> 30-day reorder rate of eligible customers.</li>
+      </ul></div>
+      <div><ul>
+        <li><b>A/B test:</b> eligible customers split 50/50; control sees today's chat, variant sees the callback card.</li>
+        <li><b>Size:</b> 389 eligible chats per arm to detect a 10-point rise in 48-hour resolution (5% significance, 80% power).</li>
+        <li><b>Duration:</b> at least 2 weeks, to cover weekends and one rush day.</li>
+        <li><b>Ship if</b> resolution rises at least 10 points and both guardrails hold.</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Risks, and what I would do next</h2>
+    <div class="cols">
+      <div><b>Risks and trade-offs</b><ul style="margin-top:10px">
+        <li>More human contacts cost money; the bet is that this small, high-intent slice is worth it.</li>
+        <li>48.5% of eligible chats fall in 5 hours (12–13, 19–21). Without staff at those hours, callbacks will be late and trust drops further.</li>
+        <li>Customers may learn to answer "No" twice. The bot's first-try fix rate is the guardrail.</li>
+      </ul></div>
+      <div><b>Next</b><ul style="margin-top:10px">
+        <li>Rerun the queries on real chat logs; every rate here is an assumption.</li>
+        <li>Shadow mode for one week: log who would see the card, without showing it, to check the real pool.</li>
+        <li>If it works, test the same trigger on delivered orders with missing items.</li>
+      </ul>
+      <p class="sub" style="margin-top:14px">AI use: Claude drafted the data generator, queries and prototype. I checked the SQL count against the Python rule and fixed a sizing bug that returned NaN when no chat qualified.</p></div>
+    </div>
+  </section>
 </body>
 </html>
