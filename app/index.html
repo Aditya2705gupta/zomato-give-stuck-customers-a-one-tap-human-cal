@@ -198,6 +198,7 @@
     <h1>One-tap callback for customers the bot could not help</h1>
     <span class="theme">Dark theme <button class="switch" id="themetoggle" role="switch" aria-checked="false" aria-label="Dark theme"><span class="knob"></span></button></span>
     <button class="btn" id="about">About</button>
+    <button class="btn btn-accent" id="g-start">Guide me</button>
   </header>
 
   <section class="story" aria-label="The problem and the fix">
@@ -457,6 +458,26 @@
       $("src-note").textContent = `Simulated, not Zomato data: ${fmt(d.sessions)} sample support chats over ${d.weeks} weeks, shaped by app reviews. The rates are my assumptions. Numbers are shown per 10,000 chats. The SQL below counts them.`;
       document.querySelectorAll(".controls input").forEach((i) => (i.oninput = recompute));
       recompute();
+    });
+  </script>
+  <script src="guide.js"></script>
+  <script>
+    // Step-by-step guide ("Prototype page layout" item 8): rings the next thing to tap.
+    const failsNow = () => document.querySelector("input[name=fails]:checked")?.value;
+    Guide.init({
+      reset: () => {
+        showView("cust"); document.getElementById("m-new").checked = true; mode = "new"; step = 0; requested = false; renderChat();
+        const f2 = document.getElementById("f2"); f2.checked = true; f2.dispatchEvent(new Event("change", { bubbles: true }));
+      },
+      steps: [
+        { el: "#chat .replies .btn", text: "Tap the reply in the chat", why: "You're the customer with a late order, asking the support bot for help.", done: () => step >= 2 },
+        { el: "#chat .replies .btn", text: "Keep replying: the bot can't help", why: "Watch the bot fail twice. That's when the callback card shows up.", done: () => step >= 4, count: () => `${step - 2} of 2 replies` },
+        { el: "#chat .card .btn-accent", text: "Tap \"Request a callback\"", why: "A person calls back, with the order and this chat attached.", done: () => requested },
+        { el: "label[for=m-today]", text: "Now tap \"Today's app\" to compare", why: "The same chat as the app works today: it ends with no way to reach a person.", done: () => mode === "today" },
+        { el: "#viewtoggle", text: "Flip this switch to the Zomato team view", why: "Who gets the callback card, and what it costs.", done: () => !document.getElementById("team").hidden },
+        { el: "label[for=f1]", text: "Show the card after 1 bot failure", why: "More customers get the card; see how the agent hours change.", done: () => failsNow() !== "2" },
+        { el: ".verify", text: "Every number links to its SQL and CSV here", why: "That's the whole prototype. Tap \"Guide me\" any time to go again.", finish: true },
+      ],
     });
   </script>
 </body>

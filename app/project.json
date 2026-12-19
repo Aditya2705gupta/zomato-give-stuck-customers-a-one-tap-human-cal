@@ -24,6 +24,6 @@
     "problem": "A customer whose order is late can only talk to a bot, and when the bot fails there is no way to reach a person.",
     "evidence": "Support that is automated or unreachable is a top complaint in recent Play Store reviews, and the app's support chat has no call or agent option.",
     "solution": "After two failed bot answers on a live order, the chat offers a callback, and the panel sizes how many chats qualify and what it costs in agent time.",
-    "tryFirst": "You are the customer: tap the red reply buttons in the chat until the callback card appears. Compare \"Today's app\" and \"With callback\". Then use the toggle at the top to open the Zomato team view and change the rule."
+    "tryFirst": "Tap \"Guide me\" at the top for a step-by-step tour. Or: you are the customer: tap the red reply buttons in the chat until the callback card appears. Compare \"Today's app\" and \"With callback\". Then use the toggle at the top to open the Zomato team view and change the rule."
   }
 }
