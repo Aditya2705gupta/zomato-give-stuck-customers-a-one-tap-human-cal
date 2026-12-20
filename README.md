@@ -85,15 +85,19 @@ On 20,810 synthetic support chats over 8 weeks (rates in `generate_dataset.py` a
 
 ## Walkthrough
 
-Open `app/index.html` (or the live link).
+Open `app/index.html` (or the live link). "Guide me" walks through the steps below.
 
-1. Left: the support chat for a late order. With "Today" selected, click the replies. After two "No" answers the
-   bot says "drop us an email" and the chat ends.
-2. Switch to "With callback" and click through again. After the second "No", the "Talk to a person about this
-   order" card appears. Click "Request a callback" to see the confirmation; "Cancel callback" undoes it.
-3. Right: change "Show it after this many failed bot answers" to 1 or 3, tick "Delivered", or move the take-up and
-   minutes sliders. The eligible chats, callbacks, agent hours, reorders protected and the hour chart recompute.
-   The defaults show the README numbers.
+1. The support chat for a late order sits in the phone. With "Today's app" selected, tap the replies. After two
+   "No" answers the bot says "drop us an email" and the chat ends.
+2. Switch to "With callback" and tap through again. After the second "No", the "Talk to a person about this
+   order" card appears. Tap "Request a callback" to see the confirmation; "Cancel callback" undoes it.
+3. Flip the switch to the Zomato team view. In the sidebar, change "Show it after this many failed bot answers"
+   to 1 or 3, tick "Delivered", or move the take-up and minutes sliders. The eligible chats, callbacks, agent
+   hours, reorders protected and the hour chart recompute. The defaults show the README numbers.
+4. "Support chats, last week" lists the 1,491 chats in week 8 where the bot failed at least once. Search by chat
+   ID or issue, filter by order state, issue, or chats that get the card under the rule, and sort any column.
+
+The design notes (references, design system, states) are in [design/DESIGN.md](design/DESIGN.md).
 
 ## Tested with
 

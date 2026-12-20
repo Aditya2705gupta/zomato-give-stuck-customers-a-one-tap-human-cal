@@ -81,7 +81,13 @@ def main():
                .agg(n=("session_id", "size"), reordered=("ordered_again_30d", "sum")).reset_index())
     (ROOT / "app" / "sizing.json").write_text(json.dumps({
         "sessions": len(df), "weeks": out["weeks"], "reorder_fixed_rate": df.loc[(df.resolved_by == "bot") & (df.failed_attempts > 0), "ordered_again_30d"].mean(),
-        "callback_fix": CALLBACK_FIX, "cells": cells.values.tolist()}, default=int))
+        "callback_fix": CALLBACK_FIX, "cells": cells.values.tolist(),
+        # the team view's table: every chat in the last week where the bot failed at least once
+        "chat_fields": ["session_id", "started_hour", "order_state", "issue_type", "failed_attempts", "resolved_by",
+                        "resolved_48h", "ordered_again_30d"],
+        "chats": df[(df.week == df.week.max()) & (df.failed_attempts >= 1)][[
+            "session_id", "started_hour", "order_state", "issue_type", "failed_attempts", "resolved_by",
+            "resolved_48h", "ordered_again_30d"]].values.tolist()}, default=int, separators=(",", ":")))
     (ROOT / "tableau").mkdir(exist_ok=True)
     (pool.groupby(["week", "started_hour", "issue_type"]).size().rename("eligible_sessions").reset_index()
          .to_csv(ROOT / "tableau" / "eligible_by_hour.csv", index=False))

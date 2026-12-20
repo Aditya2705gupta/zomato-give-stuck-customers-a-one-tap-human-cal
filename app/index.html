@@ -1,74 +1,132 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>Give stuck customers a one-tap human callback</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
   <style>
+    /* Design: timetable (see design/DESIGN.md). IBM Plex, ruled sections instead of boxed cards, warm paper and ink, one accent: the company's colour.
+       Times and counts in Plex Mono, like a departure board. 4 px grid, radius 2 (phone keeps the app's own). */
     :root {
-      --page: #f4f4f6; --panel: #fff; --text: #1c1c1c; --text-2: #5f6368; --line: #e3e3e6;
-      /* customer side: food-app red and white; team side: neutral slate internal tool */
-      --red: #e23744; --red-bg: #fdeced; --accent: #e23744; --accent-ink: #fff;
-      --slate: #2c3440; --slate-2: #4a5566; --slate-bg: #eef1f5;
-      --amber: #9a5b00; --amber-bg: #fdf3e1; --green: #1d7a46;
-      --bot: #f2f2f4; --me: #fdeced; --dead: #f6e9e9; --dead-ink: #8a2a2a;
-      --red-ink: #c81f2d; --chat-bg: #fafafa; --howto-bg: #fff8e6; --howto-line: #f3d58a; --panel-line: #d5dbe3;
-      --track-off: #c3cad3; --frame: #1c1c1c; --green-bg: #e6f3ea; --warn: #8a5a00; --warn-bg: #fbf1dc;
+      --font: "IBM Plex Sans", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+      --bg: #f5f2ec; --surface: #fffdf9; --surface-2: #efebe3; --line: #ddd7cc; --line-strong: #c4bdb0;
+      --text: #1c1b19; --text-2: #5c5750; --text-3: #8a847a;
+      --accent: #d63b45; --accent-ink: #fff; --accent-soft: #f8e3e1;
+      --pos: #1d7342; --pos-soft: #e1efe3; --warn: #8f5d07; --warn-soft: #f6ead2; --neg: #b3333a;
+      --today: #a39c90; --gain: #2b8f57; --track: #e8e3da; --focus: #2f6fdf;
+      --panel: var(--surface);
     }
     [data-theme="dark"] {
-      color-scheme: dark;
-      --page: #121316; --panel: #1d1f24; --text: #e8e8ea; --text-2: #a8abb2; --line: #34363d;
-      --red-bg: #3b1a1e; --red-ink: #ff8590; --slate: #0b0d11; --slate-2: #9aa3b0; --slate-bg: #17191e;
-      --amber: #e9bd6a; --amber-bg: #2f2711; --green: #5cc985; --green-bg: #183222;
-      --bot: #2a2d33; --dead: #3a1c1e; --dead-ink: #ff9a9a; --chat-bg: #16181c;
-      --howto-bg: #2f2711; --howto-line: #6b5520; --panel-line: #2b2e35; --track-off: #3a3d45; --frame: #000;
-      --warn: #e9bd6a; --warn-bg: #2f2711;
+      --bg: #0f0f0e; --surface: #171716; --surface-2: #1f1f1d; --line: #2c2b28; --line-strong: #3d3c38;
+      --text: #ecebe7; --text-2: #aaa69e; --text-3: #7a766f;
+      --accent: #e5545e; --accent-soft: #3a1d1f;
+      --pos: #5cc08f; --pos-soft: #162a1f; --warn: #e5b65c; --warn-soft: #2e2613; --neg: #f07a80;
+      --today: #6c6860; --gain: #43ad73; --track: #262523; --focus: #7aa7ff;
     }
     * { box-sizing: border-box; }
-    body { font: 15px/1.45 "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; margin: 0; color: var(--text); background: var(--page); }
-    header, main, footer { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
-    header { display: flex; align-items: center; gap: 12px; padding-top: 22px; }
-    h1 { font-size: 21px; margin: 0; flex: 1; }
-    .sub { max-width: 1120px; margin: 4px auto 0; padding: 0 20px; color: var(--text-2); font-size: 14px; }
-    h2 { font-size: 16px; margin: 0 0 10px; }
-    main { display: block; margin-top: 10px; }
-    .cust:not([hidden]) { display: grid; grid-template-columns: 1fr 360px; gap: 24px; align-items: start; }
-    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 18px; }
+    [hidden] { display: none !important; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 var(--font); }
+    button, select, input { font: inherit; color: inherit; }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .num, td.n, th.n, td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .wrap { max-width: 1320px; margin: 0 auto; padding: 0 24px; }
 
-    /* the two sides */
-    .side-tag { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; border-radius: 999px; padding: 4px 10px; margin-bottom: 6px; }
-    .cust .side-tag { background: var(--red-bg); color: var(--red-ink); }
-    .team .side-tag { background: var(--line); color: var(--text); }
-    .side-note { font-size: 13px; color: var(--text-2); margin: 0 0 10px; }
-    .cust { background: var(--panel); border: 2px solid var(--red-bg); border-radius: 16px; padding: 16px; }
-    .team { background: var(--slate-bg); border-radius: 16px; padding: 16px; }
-    .team .panel { border-color: var(--panel-line); border-radius: 10px; padding: 0; overflow: hidden; }
-    .team .panel-bar { background: var(--slate); color: #fff; padding: 10px 18px; font-weight: 600; font-size: 14px; display: flex; justify-content: space-between; }
-    .team .panel-bar span { font-weight: 400; opacity: .75; }
-    .team .panel-body { padding: 18px; }
-    .howto { background: var(--howto-bg); border: 1px solid var(--howto-line); border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-bottom: 12px; }
-    .howto b { display: block; margin-bottom: 2px; }
-    .btn { border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; font: 600 14px inherit; font-family: inherit; background: var(--panel); color: var(--text); cursor: pointer; }
+    .topbar { border-bottom: 2px solid var(--text); }
+    .topbar .wrap { display: flex; align-items: center; gap: 12px; min-height: 56px; flex-wrap: wrap; padding-top: 6px; padding-bottom: 6px; }
+    .topbar h1 { font-size: 16px; font-weight: 600; margin: 0; letter-spacing: -.01em; }
+    .topbar .sub { color: var(--text-2); font-size: 13px; }
+    .topbar .actions { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn { border: 1px solid var(--text); background: transparent; border-radius: 2px; padding: 5px 12px; cursor: pointer; font-size: 13px; line-height: 18px; }
+    .btn:hover { background: var(--surface-2); }
     .btn-accent { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-    .muted { color: var(--text-2); font-size: 13px; }
-    footer { color: var(--text-2); font-size: 13px; padding: 20px 20px 32px; }
-    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .btn-accent:hover { background: var(--accent); filter: brightness(1.06); }
+    .linkbtn { background: none; border: 0; padding: 0; color: var(--text-2); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; font-size: 13px; }
 
-    /* segmented radio control */
-    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+    .switch { position: relative; width: 36px; height: 20px; border-radius: 10px; border: 0; padding: 0; background: var(--line-strong); cursor: pointer; flex: none; }
+    .switch .knob { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
+    .switch[aria-checked="true"] { background: var(--text); }
+    .switch[aria-checked="true"] .knob { transform: translateX(16px); background: var(--bg); }
+    .theme { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); }
+
+    /* Problem and fix drawn as two bus routes: stops on a line */
+    .story { padding: 20px 0 12px; display: grid; gap: 14px; }
+    .flow-row { display: grid; grid-template-columns: 56px 1fr; gap: 8px; align-items: start; }
+    .flow-label { font-size: 11px; font-weight: 600; color: var(--text-2); padding-top: 0; text-transform: uppercase; letter-spacing: .08em; }
+    .flow-label.fix { color: var(--pos); }
+    .flow { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; row-gap: 10px; }
+    .flow li { position: relative; padding: 16px 20px 0 0; font-size: 13px; min-width: 120px; max-width: 220px; }
+    .flow li::before { content: ""; position: absolute; top: 2px; left: 0; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--text-3); background: var(--bg); z-index: 1; }
+    .flow li::after { content: ""; position: absolute; top: 7px; left: 10px; right: 0; height: 2px; background: var(--line-strong); }
+    .flow li:last-child::after { display: none; }
+    .flow li.bad { color: var(--neg); } .flow li.bad::before { border-color: var(--neg); }
+    .flow li.bad::after { background: var(--neg); opacity: .35; }
+    .flow li.new { font-weight: 600; } .flow li.new::before { background: var(--text); border-color: var(--text); }
+    .flow li.good { color: var(--pos); font-weight: 600; } .flow li.good::before { background: var(--pos); border-color: var(--pos); }
+    .flow-note { margin: 0 0 0 64px; font-size: 12px; color: var(--text-3); }
+
+    .switchbar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 24px; }
+    .viewswitch { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
+    .viewswitch .side { color: var(--text-3); cursor: pointer; }
+    .viewswitch .side.on { color: var(--text); font-weight: 600; }
+    .live { margin: 0; font-size: 13px; color: var(--text-2); display: flex; align-items: center; gap: 6px; }
+    .live b { color: var(--pos); font-weight: 600; }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--pos); }
+
+    /* Customer view: phone first, the trip as a ticket stub beside it */
+    .cust { display: grid; grid-template-columns: 360px minmax(0, 520px); gap: 48px; align-items: start; padding-bottom: 40px; }
+    .cust .phone { order: -1; }
+    .scenario { padding-top: 8px; }
+    .field { margin-bottom: 20px; }
+    .lbl { display: block; font-size: 11px; color: var(--text-2); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+    .seg { display: inline-flex; border: 1px solid var(--text); border-radius: 2px; overflow: hidden; }
     .seg input { position: absolute; opacity: 0; pointer-events: none; }
-    .seg label { padding: 6px 12px; cursor: pointer; font-size: 14px; border-left: 1px solid var(--line); }
+    .seg label { padding: 6px 12px; font-size: 13px; cursor: pointer; border-left: 1px solid var(--text); }
     .seg label:first-of-type { border-left: 0; }
-    .seg input:checked + label { background: var(--slate); color: #fff; }
-    .cust .seg { border-color: var(--red-ink); }
-    .cust .seg label { border-left-color: var(--red-ink); color: var(--red-ink); font-weight: 600; }
-    .cust .seg input:checked + label { background: var(--red); color: #fff; }
-    .team .seg input:checked + label { background: var(--slate); }
-    .seg input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .seg input:checked + label { background: var(--text); color: var(--bg); }
+    .seg input:focus-visible + label { outline: 2px solid var(--focus); outline-offset: -2px; }
+    select { border: 1px solid var(--line-strong); background: var(--surface); border-radius: 2px; padding: 6px 8px; font-size: 13px; max-width: 100%; }
+    .facts { display: grid; grid-template-columns: 110px 1fr; margin: 0 0 20px; font-size: 13px; background: var(--surface); border: 1px solid var(--line); border-left: 3px dashed var(--line-strong); padding: 6px 16px; }
+    .facts dt, .facts dd { margin: 0; padding: 6px 0; border-bottom: 1px dotted var(--line); }
+    .facts dt:last-of-type, .facts dd:last-of-type { border-bottom: 0; }
+    .facts dt { color: var(--text-3); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; padding-top: 8px; }
+    .howto { border-top: 2px solid var(--accent); padding: 10px 0 0; font-size: 14px; }
+    .howto b { display: block; font-size: 11px; color: var(--accent); font-weight: 600; margin-bottom: 4px; text-transform: uppercase; letter-spacing: .08em; }
 
+
+    /* Zomato: red accent for the primary action only */
+    :root { --accent: #e23744; --accent-soft: #fbe3e4; }
+    [data-theme="dark"] { --accent: #f0565f; --accent-soft: #3b1a1e; }
+    .cust-h { font-size: 16px; font-weight: 600; margin: 0 0 16px; }
+    .howto { margin-top: 20px; }
+    .checks { display: grid; gap: 6px; font-size: 13px; }
+    .checks label { display: inline-flex; gap: 8px; align-items: center; }
+    .compare { display: grid; gap: 10px; font-size: 13px; }
+    .row { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr) 52px; gap: 10px; align-items: center; }
+    .track { height: 12px; background: var(--track); overflow: hidden; }
+    .fill { height: 100%; background: var(--today); }
+    .fill.ok { background: var(--gain); }
+    .fill.warn { background: var(--warn); }
+    .row .num { text-align: right; }
+    .flag { color: var(--warn); font-size: 12px; }
+    .hours { display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px; align-items: end; height: 120px; margin-top: 12px; border-bottom: 1px solid var(--line-strong); }
+    .hours div { background: var(--today); min-height: 1px; }
+    .hours div.peak { background: var(--accent); }
+    .axis { display: grid; grid-template-columns: repeat(24, 1fr); font: 10px var(--mono); color: var(--text-3); margin-top: 4px; }
+    .axis span { text-align: center; }
+    .muted { color: var(--text-3); font-size: 12px; margin: 10px 0 0; }
+    .tag.bad { background: var(--accent-soft); color: var(--neg); }
+    .more { padding: 12px 0; display: flex; gap: 12px; align-items: center; font-size: 12px; color: var(--text-2); }
+    @media (max-width: 480px) { .row { grid-template-columns: minmax(0, 1fr) 48px; } .row .track { grid-column: 1 / -1; grid-row: 2; } .axis span:nth-child(odd) { visibility: hidden; } }
     /* chat mock */
-    .phone { border: 8px solid var(--frame); border-radius: 28px; overflow: hidden; background: var(--panel); box-shadow: 0 6px 20px rgba(0,0,0,.12); }
+    .phone { --panel: #fff; --line: #e3e3e6; --text: #1c1c1c; --text-2: #5f6368; --red: #e23744; --red-bg: #fdeced;
+      --red-ink: #c81f2d; --accent: #e23744; --accent-ink: #fff; --chat-bg: #fafafa; --dead: #f6e9e9; --dead-ink: #8a2a2a;
+      --green: #1d7a46; --frame: #1c1c1c; color: var(--text); border: 8px solid var(--frame); border-radius: 28px; overflow: hidden; background: var(--panel); }
     .bar { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); font-weight: 700; font-size: 16px; }
     .bar-title { display: inline-flex; align-items: center; gap: 10px; }
     .app-logo { height: 18px; width: auto; display: block; }
@@ -91,90 +149,99 @@
     .done strong { color: var(--green); }
     .linkbtn { background: none; border: 0; padding: 0; color: var(--text-2); text-decoration: underline; cursor: pointer; font: inherit; font-size: 13px; justify-self: start; }
 
-    /* rule + sizing */
-    .controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; margin-bottom: 16px; }
-    fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
-    legend, .lbl { font-weight: 600; font-size: 14px; margin-bottom: 6px; padding: 0; display: block; }
-    .checks { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; }
+    .phone .bar { height: auto; background: #fff; overflow: visible; }   /* the chart's .bar style must not reach the phone */
+    .phone .btn { border-radius: 6px; padding: 8px 12px; font-weight: 600; font-size: 14px; }
+    .phone .btn-accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+    /* Team view: rule and its numbers in a sticky sidebar, the trips board as the main column */
+    .team { padding-bottom: 40px; display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 24px 40px;
+      grid-template-areas: "rule trips" "rule two" "rule verify"; align-items: start; }
+    .team > *, .two > * { min-width: 0; }
+    .team > .panel:nth-child(1) { grid-area: rule; position: sticky; top: 16px; background: var(--surface); border: 1px solid var(--line); border-top: 2px solid var(--text); padding: 0 16px 16px; }
+    .team > .two { grid-area: two; }
+    .team > .panel:nth-child(3) { grid-area: trips; }
+    .team > .panel:nth-child(4) { grid-area: verify; }
+    .panel { border-top: 2px solid var(--text); }
+    .panel-h { display: flex; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+    .panel-h h2 { font-size: 14px; font-weight: 600; margin: 0; }
+    .panel-h .meta { color: var(--text-3); font-size: 12px; }
+    .panel-b { padding: 12px 0 0; }
+    .team > .panel:nth-child(1) .panel-b { padding-top: 12px; }
+    .rulebar { display: grid; gap: 16px; }
+    .rulebar fieldset { border: 0; margin: 0; padding: 0; }
+    .rulebar legend { font-size: 11px; color: var(--text-2); margin-bottom: 6px; padding: 0; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+    .rulebar .lbl { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 12px; }
     input[type=range] { width: 100%; accent-color: var(--text); }
-    .stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-    .stat { padding: 12px 10px 12px 0; }
-    .stat + .stat { padding-left: 10px; border-left: 1px solid var(--line); }
-    .stat b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; }
-    .stat span { font-size: 12.5px; color: var(--text-2); }
-    .compare { display: grid; gap: 6px; margin: 16px 0; font-size: 14px; }
-    .row { display: grid; grid-template-columns: 190px 1fr 48px; gap: 10px; align-items: center; }
-    .track { height: 10px; background: var(--bot); border-radius: 5px; overflow: hidden; }
-    .fill { height: 100%; background: var(--text-2); }
-    .fill.ok { background: var(--green); }
-    .fill.warn { background: var(--amber); }
-    .num { text-align: right; font-variant-numeric: tabular-nums; }
-    .flag { background: var(--amber-bg); color: var(--amber); border-radius: 6px; padding: 6px 10px; font-size: 13px; display: inline-block; }
-    .hours { display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px; align-items: end; height: 110px; margin-top: 8px; }
-    .hours div { background: var(--text-2); border-radius: 2px 2px 0 0; min-height: 1px; }
-    .hours div.peak { background: var(--red); }
-    .axis { display: grid; grid-template-columns: repeat(24, 1fr); font-size: 11px; color: var(--text-2); margin-top: 3px; }
-    .axis span { text-align: center; }
-
-    h1 { color: var(--text); }
-    .story, .switchbar, .live { max-width: 1120px; margin-left: auto; margin-right: auto; padding: 0 20px; }
-    .story { margin-top: 14px; }
-    .story-in { background: var(--panel); border: 1px solid var(--line); border-top: 4px solid var(--red); border-radius: 10px; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; }
-    .flow-row { display: flex; align-items: center; gap: 12px; }
-    .flow-label { flex: none; width: 52px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--red-ink); }
-    .flow-label.fix { color: var(--green); }
-    .flow { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; }
-    .flow li { position: relative; font-size: 13px; padding: 5px 10px; border-radius: 999px; background: var(--slate-bg); white-space: nowrap; }
-    .flow li + li { margin-left: 22px; }
-    .flow li + li::before { content: "→"; position: absolute; left: -17px; color: var(--text-2); }
-    .flow .bad { background: var(--red-bg); color: var(--red-ink); }
-    .flow .card-step { background: var(--red); color: #fff; font-weight: 600; }
-    .flow .good { background: var(--green-bg); color: var(--green); font-weight: 600; }
-    .flow-note { margin: 0; font-size: 13px; color: var(--text-2); }
-    @media (max-width: 600px) { .flow-row { flex-direction: column; align-items: flex-start; gap: 4px; } }
-    .switchbar { margin-top: 18px; }
-    .viewswitch { display: inline-flex; align-items: center; gap: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; }
-    .viewswitch .side { font-weight: 700; font-size: 15px; color: var(--text-2); cursor: pointer; user-select: none; }
-    .viewswitch .side-c.on { color: var(--red-ink); }
-    .viewswitch .side-t.on { color: var(--text); }
-    .switch { position: relative; width: 56px; height: 30px; flex: none; border: 0; border-radius: 999px; background: var(--red); cursor: pointer; padding: 0; transition: background .2s; }
-    .switch[aria-checked="true"] { background: var(--slate); box-shadow: inset 0 0 0 1px var(--track-off); }
-    .switch .knob { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s; }
-    .switch[aria-checked="true"] .knob { transform: translateX(26px); }
-    .theme { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-2); }
-    .theme .switch { width: 44px; height: 24px; background: var(--track-off); }
-    .theme .switch .knob { width: 18px; height: 18px; }
-    .theme .switch[aria-checked="true"] { background: var(--red); box-shadow: none; }
-    .theme .switch[aria-checked="true"] .knob { transform: translateX(20px); }
-    .live { margin-top: 14px; font-size: 14px; display: flex; align-items: center; gap: 8px; }
-    .live b { white-space: nowrap; color: var(--green); text-transform: uppercase; letter-spacing: .06em; font-size: 13px; }
-    .live-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #1fa34a; }
-    @media (prefers-reduced-motion: no-preference) { .live-dot { animation: live 1.6s ease-out infinite; } }
-    @keyframes live { 0% { box-shadow: 0 0 0 0 rgba(31,163,74,.5); } 100% { box-shadow: 0 0 0 8px rgba(31,163,74,0); } }
-    .src-note { margin: 0 0 14px; padding: 8px 10px; background: var(--warn-bg); color: var(--warn); border-radius: 6px; font-size: 13px; }
-    .verify p { margin: 0 0 8px; font-size: 14px; color: var(--text-2); }
-    .verify ul { margin: 0; padding-left: 18px; font-size: 14px; }
+    .metrics { display: grid; grid-template-columns: 1fr; margin-top: 16px; border-top: 1px solid var(--line); }
+    .metric { padding: 10px 0; border-bottom: 1px dotted var(--line); display: grid; grid-template-columns: 1fr; gap: 2px; }
+    .metric b { font-family: var(--mono); font-size: 18px; white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .metric b.up { color: var(--pos); }
+    .metric span { font-size: 12px; color: var(--text-2); }
+    .src-note { font-size: 12px; color: var(--text-3); margin: 12px 0 0; }
+    .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 32px; }
+    .bars { display: grid; gap: 10px; }
+    .bar-row { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; align-items: center; font-size: 13px; }
+    .bar-row.out { opacity: .5; }
+    .bar { display: flex; height: 14px; background: var(--track); overflow: hidden; }
+    .bar i { display: block; height: 100%; }
+    .bar .t { background: var(--today); } .bar .g { background: var(--gain); }
+    .bar-lab { grid-column: 2; font-size: 12px; color: var(--text-2); margin-top: -6px; font-family: var(--mono); font-size: 11px; }
+    .key { display: flex; gap: 16px; font-size: 12px; color: var(--text-2); margin-bottom: 12px; flex-wrap: wrap; }
+    .key i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; }
+    .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .toolbar input[type=search] { border: 1px solid var(--line-strong); background: var(--surface); border-radius: 2px; padding: 6px 10px; font-size: 13px; width: 240px; max-width: 100%; }
+    .toolbar .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+    .toolbar .count { margin-left: auto; font-size: 12px; color: var(--text-2); font-family: var(--mono); }
+    .tablewrap { overflow: auto; max-height: 560px; }
+    table { border-collapse: collapse; width: 100%; font-size: 13px; }
+    th, td { height: 34px; padding: 0 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+    th { position: sticky; top: 0; background: var(--bg); font-weight: 600; font-size: 11px; color: var(--text-2); z-index: 1; text-transform: uppercase; letter-spacing: .04em; white-space: normal; vertical-align: bottom; padding-bottom: 6px; height: 40px; line-height: 1.25; }
+    th.n, td.n { text-align: right; }
+    .data tbody tr:nth-child(even):not(.detail) td { background: var(--surface); }
+    .th-sort { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-transform: inherit; letter-spacing: inherit; text-align: inherit; }
+    .th-sort::after { content: "↕"; margin-left: 3px; color: var(--text-3); }
+    th[aria-sort="ascending"] .th-sort::after { content: "↑"; color: var(--accent); }
+    th[aria-sort="descending"] .th-sort::after { content: "↓"; color: var(--accent); }
+    tbody tr:hover td { background: var(--surface-2) !important; }
+    .exp { width: 24px; height: 24px; border: 0; background: none; cursor: pointer; color: var(--text-2); }
+    .exp[aria-expanded="true"] { transform: rotate(90deg); }
+    tr.detail td { background: var(--surface-2); height: auto; padding: 12px 8px 14px 40px; white-space: normal; }
+    .detail table { font-size: 12px; background: var(--surface); border: 1px solid var(--line); }
+    .detail th { position: static; height: 30px; background: var(--surface); }
+    .detail td { height: 30px; }
+    .tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 2px; }
+    .tag.ok { background: var(--pos-soft); color: var(--pos); }
+    .tag.warn { background: var(--warn-soft); color: var(--warn); }
+    .tag.off { color: var(--text-3); padding-left: 0; }
+    .state { padding: 24px 16px; text-align: center; color: var(--text-2); font-size: 13px; }
+    .skel td span { display: block; height: 10px; background: var(--track); }
+    .verify ul { margin: 0; padding-left: 18px; }
     .verify li { margin-bottom: 4px; }
-    .verify a { color: var(--red-ink); font-weight: 600; }
-    .team .panel + .panel { margin-top: 16px; }
-    @media (max-width: 600px) { header { flex-wrap: wrap; } header h1 { flex-basis: 100%; } .theme { margin-right: auto; } }
-    dialog { background: var(--panel); color: var(--text); border: 0; border-radius: 10px; padding: 24px; width: min(440px, calc(100vw - 32px)); max-width: none; box-shadow: 0 8px 30px rgba(0,0,0,.2); }
-    dialog dt { font-weight: 600; margin-top: 10px; } dialog dd { margin: 2px 0 0; color: var(--text-2); }
+    .verify a { color: var(--text); }
+    .verify p { margin: 0 0 8px; color: var(--text-2); font-size: 13px; }
 
-    @media (max-width: 860px) {
-      .cust:not([hidden]) { grid-template-columns: 1fr; }
-      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .stat, .stat + .stat { padding: 10px 8px; border-left: 0; border-top: 1px solid var(--line); }
-      .stats { border-top: 0; }
-      .stat:last-child { grid-column: 1 / -1; }
+    footer { color: var(--text-3); font-size: 12px; padding: 16px 0 32px; border-top: 1px solid var(--line); }
+    dialog { border: 1px solid var(--text); border-radius: 2px; background: var(--surface); color: var(--text); max-width: 520px; padding: 20px; }
+    dialog::backdrop { background: rgba(0, 0, 0, .45); }
+    dialog dt { font-size: 11px; color: var(--text-2); margin-top: 10px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+    dialog dd { margin: 2px 0 0; }
+
+    @media (max-width: 1180px) { .two { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 960px) {
+      .cust { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+      .cust .phone { margin: 0 auto; }
+      .team { grid-template-columns: minmax(0, 1fr); grid-template-areas: "rule" "trips" "two" "verify"; }
+      .team > .panel:nth-child(1) { position: static; }
+      .metrics { grid-template-columns: 1fr 1fr; column-gap: 16px; }
+      .metric { grid-template-columns: 1fr; gap: 2px; }
     }
-    @media (max-width: 480px) {
-      .controls { grid-template-columns: 1fr; }
-      .row { grid-template-columns: 1fr 44px; }
-      .row .track { grid-column: 1 / -1; grid-row: 2; }
-      .axis span:nth-child(odd) { visibility: hidden; }
+    @media (max-width: 600px) {
+      .wrap { padding: 0 12px; }
+      .phone { width: 100%; max-width: 360px; }
+      .topbar .actions { margin-left: 0; }
+      .flow-note { margin-left: 0; }
+      .flow-row { grid-template-columns: 1fr; gap: 4px; }
+      .flow li { min-width: 0; max-width: 50%; }
     }
-    @media (prefers-reduced-motion: no-preference) { .chat { scroll-behavior: smooth; } }
   </style>
   <script>
     // Live site only (*.vercel.app): usage goes to PostHog. Locally and in ./check.sh nothing is tracked.
@@ -191,18 +258,25 @@
       };
       document.head.append(s);
     }
+    // Theme before first paint, so the page does not flash: dark unless the visitor chose light.
+    document.documentElement.dataset.theme = localStorage.getItem("theme") === "light" ? "light" : "dark";
   </script>
 </head>
 <body>
-  <header>
-    <h1>One-tap callback for customers the bot could not help</h1>
-    <span class="theme">Dark theme <button class="switch" id="themetoggle" role="switch" aria-checked="false" aria-label="Dark theme"><span class="knob"></span></button></span>
-    <button class="btn" id="about">About</button>
-    <button class="btn btn-accent" id="g-start">Guide me</button>
+  <header class="topbar">
+    <div class="wrap">
+      <h1>One-tap callback for customers the bot could not help</h1>
+      <span class="sub">Product prototype for Zomato · synthetic data</span>
+      <div class="actions">
+        <button class="btn btn-accent" id="g-start">Guide me</button>
+        <button class="btn" id="about">About</button>
+        <span class="theme">Dark theme <button class="switch" id="themetoggle" role="switch" aria-checked="true" aria-label="Dark theme"><span class="knob"></span></button></span>
+      </div>
+    </div>
   </header>
 
-  <section class="story" aria-label="The problem and the fix">
-    <div class="story-in">
+  <div class="wrap">
+    <section class="story" aria-label="The problem and the fix">
       <div class="flow-row">
         <span class="flow-label">Today</span>
         <ol class="flow">
@@ -212,88 +286,131 @@
       <div class="flow-row">
         <span class="flow-label fix">Fix</span>
         <ol class="flow">
-          <li>Order is late</li><li>Open support</li><li>Bot fails twice</li><li class="card-step">Callback card</li><li>Agent calls with the order and chat</li><li class="good">Sorted</li>
+          <li>Order is late</li><li>Open support</li><li>Bot fails twice</li><li class="new">Callback card</li><li>Agent calls with the order and chat</li><li class="good">Sorted</li>
         </ol>
       </div>
       <p class="flow-note">Only for live orders, after two failed bot answers. Reviews describe bot loops with no way to reach a person.</p>
-    </div>
-  </section>
-
-  <div class="switchbar">
-    <div class="viewswitch">
-      <span class="side side-c on" data-view="cust">Customer view</span>
-      <button class="switch" id="viewtoggle" role="switch" aria-checked="false" aria-label="Show the Zomato team view"><span class="knob"></span></button>
-      <span class="side side-t" data-view="team">Zomato team view</span>
-    </div>
-  </div>
-  <p class="live"><span class="live-dot" aria-hidden="true"></span><b>Live prototype</b> <span id="live-hint">Tap the red reply button in the chat to try it.</span></p>
-  <main>
-    <section class="cust" id="cust" aria-labelledby="chat-title">
-      <div>
-      <span class="side-tag">Customer view</span>
-      <h2 id="chat-title">The support chat, late order</h2>
-      <div class="howto" id="howto"><b>How to try it</b>You are the customer. Tap the red reply button inside the chat to answer the bot. After the bot fails twice, the callback card appears.</div>
-      <div class="seg" role="radiogroup" aria-label="Version" style="margin-bottom:12px">
-        <input type="radio" name="mode" id="m-today" value="today"><label for="m-today">Today's app</label>
-        <input type="radio" name="mode" id="m-new" value="new" checked><label for="m-new">With callback</label>
-      </div>
-      </div>
-      <div class="phone">
-        <div class="bar"><span class="bar-title"><img class="app-logo" src="logo.png" alt="Zomato" width="84" height="18">Support</span> <button class="linkbtn" id="restart">Start over</button></div>
-        <div class="chat" id="chat" aria-live="polite"></div>
-      </div>
     </section>
 
-    <section class="team" id="team" aria-labelledby="rule-title" hidden>
-      <span class="side-tag">Zomato team view</span>
-      <p class="side-note">Internal tool for the support and product teams. Change the rule and see the cost update.</p>
-      <div class="panel">
-      <div class="panel-bar">Callback rule and cost <span>internal</span></div>
-      <div class="panel-body">
-      <h2 id="rule-title">Who gets the callback card, and what it costs</h2>
-      <p class="src-note" id="src-note">Simulated, not Zomato data: sample support chats, shaped by app reviews. The rates are my assumptions. The SQL below counts them.</p>
-      <div class="controls">
-        <fieldset>
-          <legend>Show it after this many failed bot answers</legend>
-          <div class="seg">
-            <input type="radio" name="fails" id="f1" value="1"><label for="f1">1</label>
-            <input type="radio" name="fails" id="f2" value="2" checked><label for="f2">2</label>
-            <input type="radio" name="fails" id="f3" value="3"><label for="f3">3</label>
+    <div class="switchbar">
+      <div class="viewswitch">
+        <span class="side side-c on" data-view="cust">Customer view</span>
+        <button class="switch" id="viewtoggle" role="switch" aria-checked="false" aria-label="Show the Zomato team view"><span class="knob"></span></button>
+        <span class="side side-t" data-view="team">Zomato team view</span>
+      </div>
+      <p class="live"><span class="live-dot" aria-hidden="true"></span><b>Live prototype</b> <span id="live-hint">Tap the red reply button in the chat to try it.</span></p>
+    </div>
+
+    <main>
+      <section class="cust" id="cust" aria-labelledby="chat-title">
+        <div class="scenario">
+          <h2 class="cust-h" id="chat-title">The support chat, late order</h2>
+          <div class="field">
+            <span class="lbl" id="mode-lbl">App version</span>
+            <div class="seg" role="radiogroup" aria-labelledby="mode-lbl">
+              <input type="radio" name="mode" id="m-today" value="today"><label for="m-today">Today's app</label>
+              <input type="radio" name="mode" id="m-new" value="new" checked><label for="m-new">With callback</label>
+            </div>
           </div>
-        </fieldset>
-        <fieldset>
-          <legend>Order states that qualify</legend>
-          <div class="checks">
-            <label><input type="checkbox" name="state" value="active" checked> Active order</label>
-            <label><input type="checkbox" name="state" value="delivered"> Delivered</label>
-            <label><input type="checkbox" name="state" value="cancelled"> Cancelled</label>
-            <label><input type="checkbox" name="state" value="no_order"> No order</label>
+          <dl class="facts">
+            <dt>Order</dt><dd>1 item, arriving now, already late</dd>
+            <dt>Asking for</dt><dd>Help with a late delivery</dd>
+            <dt>Rule</dt><dd>Callback card after 2 failed bot answers, live orders only</dd>
+          </dl>
+          <div class="howto" id="howto"><b>How to try it</b>You are the customer. Tap the red reply button inside the chat to answer the bot. After the bot fails twice, the callback card appears.</div>
+        </div>
+        <div class="phone">
+          <div class="bar"><span class="bar-title"><img class="app-logo" src="logo.png" alt="Zomato" width="84" height="18">Support</span> <button class="linkbtn" id="restart">Start over</button></div>
+          <div class="chat" id="chat" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="team" id="team" aria-labelledby="rule-title" hidden>
+        <div class="panel">
+          <div class="panel-h"><h2 id="rule-title">Callback rule</h2><span class="meta">Who gets the callback card. Every number on this view recomputes.</span></div>
+          <div class="panel-b">
+            <div class="rulebar">
+              <fieldset>
+                <legend>Show it after this many failed bot answers</legend>
+                <div class="seg">
+                  <input type="radio" name="fails" id="f1" value="1"><label for="f1">1</label>
+                  <input type="radio" name="fails" id="f2" value="2" checked><label for="f2">2</label>
+                  <input type="radio" name="fails" id="f3" value="3"><label for="f3">3</label>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Order states that qualify</legend>
+                <div class="checks">
+                  <label><input type="checkbox" name="state" value="active" checked> Active order</label>
+                  <label><input type="checkbox" name="state" value="delivered"> Delivered</label>
+                  <label><input type="checkbox" name="state" value="cancelled"> Cancelled</label>
+                  <label><input type="checkbox" name="state" value="no_order"> No order</label>
+                </div>
+              </fieldset>
+              <div>
+                <label class="lbl" for="take">Customers who tap "Request a callback": <b id="take-v"></b></label>
+                <input type="range" id="take" min="20" max="100" step="5" value="60">
+              </div>
+              <div>
+                <label class="lbl" for="mins">Agent minutes per call: <b id="mins-v"></b></label>
+                <input type="range" id="mins" min="3" max="15" step="1" value="6">
+              </div>
+            </div>
+            <div class="metrics" id="stats"></div>
+            <p class="src-note" id="src-note">Simulated, not Zomato data.</p>
           </div>
-        </fieldset>
-        <div>
-          <label class="lbl" for="take">Customers who tap "Request a callback": <span id="take-v"></span></label>
-          <input type="range" id="take" min="20" max="100" step="5" value="60">
         </div>
-        <div>
-          <label class="lbl" for="mins">Agent minutes per call: <span id="mins-v"></span></label>
-          <input type="range" id="mins" min="3" max="15" step="1" value="6">
+
+        <div class="two">
+          <div class="panel">
+            <div class="panel-h"><h2>Does fixing it keep the customer?</h2><span class="meta">Reorders within 30 days</span></div>
+            <div class="panel-b"><div class="compare" id="compare"></div></div>
+          </div>
+          <div class="panel">
+            <div class="panel-h"><h2>When the callback queue fills</h2><span class="meta">Eligible chats a week, by hour of day</span></div>
+            <div class="panel-b">
+              <div class="hours" id="hours" role="img"></div>
+              <div class="axis" id="axis" aria-hidden="true"></div>
+              <p class="muted">Red: the 5 busiest hours, when most agents are needed.</p>
+            </div>
+          </div>
         </div>
-      </div>
 
-      <div class="stats" id="stats"></div>
+        <div class="panel">
+          <div class="panel-h"><h2>Support chats, last week</h2><span class="meta">Every chat in week 8 where the bot failed at least once, under the rule on the left</span></div>
+          <div class="toolbar">
+            <label class="sr" for="q">Search chat or issue</label>
+            <input type="search" id="q" placeholder="Search chat ID or issue" autocomplete="off">
+            <label class="sr" for="ostate">Order state</label>
+            <select id="ostate"><option value="">Any order state</option><option value="active">Active</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option><option value="no_order">No order</option></select>
+            <label class="sr" for="issue">Issue</label>
+            <select id="issue"><option value="">Any issue</option></select>
+            <label class="chk"><input type="checkbox" id="gets"> Gets the card</label>
+            <span class="count" id="count" aria-live="polite"></span>
+          </div>
+          <div class="tablewrap">
+            <table id="chats" class="data" aria-label="Support chats, last week">
+              <thead><tr>
+                <th aria-sort="none"><button class="th-sort" data-key="id">Chat</button></th>
+                <th class="n" aria-sort="none"><button class="th-sort" data-key="hour">Started</button></th>
+                <th aria-sort="none"><button class="th-sort" data-key="state">Order</button></th>
+                <th aria-sort="none"><button class="th-sort" data-key="issue">Issue</button></th>
+                <th class="n" aria-sort="descending"><button class="th-sort" data-key="failed">Bot failures</button></th>
+                <th aria-sort="none"><button class="th-sort" data-key="by">Chat ended</button></th>
+                <th aria-sort="none"><button class="th-sort" data-key="res">Sorted in 48 h</button></th>
+                <th aria-sort="none"><button class="th-sort" data-key="reord">Ordered again</button></th>
+                <th aria-sort="none"><button class="th-sort" data-key="rule">Callback card</button></th>
+              </tr></thead>
+              <tbody><tr class="skel"><td><span></span></td><td><span></span></td><td><span></span></td><td><span></span></td><td><span></span></td><td><span></span></td><td><span></span></td><td><span></span></td><td><span></span></td></tr><tr class="skel"><td><span></span></td><td><span></span></td><td><span></span></td><td><span></span></td><td><span></span></td><td><span></span></td><td><span></span></td><td><span></span></td><td><span></span></td></tr><tr class="skel"><td><span></span></td><td><span></span></td><td><span></span></td><td><span></span></td><td><span></span></td><td><span></span></td><td><span></span></td><td><span></span></td><td><span></span></td></tr></tbody>
+            </table>
+          </div>
+          <div class="more" id="more" hidden><button class="btn" id="morebtn">Show 100 more</button><span id="more-note"></span></div>
+        </div>
 
-      <div class="compare" id="compare"></div>
-
-      <h2 style="margin-top:18px">When the callback queue fills</h2>
-      <div class="muted">Eligible chats per week by hour of day, in this sample</div>
-      <div class="hours" id="hours" role="img"></div>
-      <div class="axis" id="axis" aria-hidden="true"></div>
-      </div>
-      </div>
-      <div class="panel">
-        <div class="panel-bar">Check the numbers <span>source</span></div>
-        <div class="panel-body verify">
-          <p>The sample chats are in the CSV file; these SQL queries count them. Zomato's real support data is not public, so the chats are simulated.</p>
+        <div class="panel">
+          <div class="panel-h"><h2>Check the numbers</h2><span class="meta">source</span></div>
+          <div class="panel-b verify">
+            <p>The sample chats are in the CSV file; these SQL queries count them. Zomato's real support data is not public, so the chats are simulated.</p>
           <ul>
             <li><a href="https://github.com/Aditya2705gupta/zomato-give-stuck-customers-a-one-tap-human-cal/blob/main/sql/queries.sql#L6-L20" target="_blank" rel="noopener">Eligible chats SQL</a> (who gets the callback card, per week)</li>
             <li><a href="https://github.com/Aditya2705gupta/zomato-give-stuck-customers-a-one-tap-human-cal/blob/main/sql/queries.sql#L21-L35" target="_blank" rel="noopener">Bot failure funnel SQL</a> (how chats end after failed bot answers)</li>
@@ -301,14 +418,16 @@
             <li><a href="https://github.com/Aditya2705gupta/zomato-give-stuck-customers-a-one-tap-human-cal/blob/main/sql/queries.sql#L66-L80" target="_blank" rel="noopener">By-hour SQL</a> (when the callback queue fills)</li>
             <li><a href="https://github.com/Aditya2705gupta/zomato-give-stuck-customers-a-one-tap-human-cal/blob/main/data/bot_sessions.csv" target="_blank" rel="noopener">bot_sessions.csv</a> (the sample support chats)</li>
           </ul>
+          </div>
         </div>
-      </div>
-    </section>
-  </main>
-  <footer>Independent prototype for Zomato by Aditya Gupta. Not affiliated with Zomato. The logo and colours belong to Zomato and are used only to illustrate the idea. Synthetic data; numbers are per 10,000 support chats.</footer>
+      </section>
+    </main>
+
+    <footer>Independent prototype for Zomato by Aditya Gupta. Not affiliated with Zomato. The logo and colours belong to Zomato and are used only to illustrate the idea. Synthetic data; numbers are per 10,000 support chats.</footer>
+  </div>
 
   <dialog id="intro" aria-labelledby="intro-title">
-    <h2 id="intro-title" style="margin:0 0 4px;font-size:18px">Give stuck customers a one-tap human callback</h2>
+    <h2 id="intro-title" style="margin:0 0 4px;font-size:16px">Give stuck customers a one-tap human callback</h2>
     <dl id="intro-body"></dl>
     <form method="dialog" style="margin-top:16px"><button class="btn btn-accent">Try it</button></form>
   </dialog>
@@ -405,15 +524,16 @@
       localStorage.setItem("theme", dark ? "dark" : "light");
     }
     document.getElementById("themetoggle").onclick = () => setTheme(document.documentElement.dataset.theme !== "dark");
-    setTheme(localStorage.getItem("theme") !== "light");  // dark by default
+    setTheme(document.documentElement.dataset.theme === "dark");  // dark by default
 
     // ---- Sizing: same formula as size() in analysis.py, re-applied to the counts in sizing.json. ----
     const $ = (id) => document.getElementById(id);
     const fmt = (v, d = 0) => v.toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d });
     let D;
+    const rule = () => ({ minFailed: +document.querySelector("input[name=fails]:checked").value,
+      states: [...document.querySelectorAll("input[name=state]:checked")].map((c) => c.value) });
     function recompute() {
-      const minFailed = +document.querySelector("input[name=fails]:checked").value;
-      const states = [...document.querySelectorAll("input[name=state]:checked")].map((c) => c.value);
+      const { minFailed, states } = rule();
       const take = $("take").value / 100, mins = +$("mins").value;
       $("take-v").textContent = `${$("take").value}%`;
       $("mins-v").textContent = mins;
@@ -430,35 +550,96 @@
       const agentMin = callbacks * mins;
       const protectedR = stuck * scale * take * D.callback_fix * Math.max(D.reorder_fixed_rate - stuckRate, 0);
       const stats = [
-        [fmt(pool * scale), "eligible chats"],
-        [fmt(callbacks), "callbacks"],
-        [fmt(agentMin / 60, 1), "agent hours"],
-        [fmt(protectedR, 1), "reorders protected"],
+        [fmt(pool * scale), "eligible chats per 10,000"],
+        [fmt(callbacks), "callbacks per 10,000 chats"],
+        [fmt(agentMin / 60, 1), "agent hours per 10,000 chats"],
+        [fmt(protectedR, 1), "reorders protected per 10,000 chats", "up"],
         [protectedR ? fmt(agentMin / protectedR) : "–", "agent minutes per reorder protected"],
       ];
-      $("stats").innerHTML = stats.map(() => "<div class=stat><b></b><span></span></div>").join("");
-      $("stats").querySelectorAll(".stat").forEach((s, i) => {
-        s.querySelector("b").textContent = stats[i][0];
-        s.querySelector("span").textContent = stats[i][1] + (i < 4 ? " per 10,000 chats" : "");
-      });
+      $("stats").innerHTML = "";
+      stats.forEach(([v, k, c]) => { const m = el("div", "metric"); m.append(el("b", c || "", v), el("span", "", k)); $("stats").append(m); });
       const fixedPct = 100 * D.reorder_fixed_rate, stuckPct = 100 * stuckRate, unresolvedPct = pool ? 100 * stuck / pool : 0;
       $("compare").innerHTML = `
-        <div class="row"><span>Reorder in 30 days, bot fixed it on a retry</span><div class="track"><div class="fill ok" style="width:${fixedPct}%"></div></div><span class="num">${fmt(fixedPct, 1)}%</span></div>
-        <div class="row"><span>Reorder in 30 days, eligible and still unresolved</span><div class="track"><div class="fill warn" style="width:${stuckPct}%"></div></div><span class="num">${fmt(stuckPct, 1)}%</span></div>
-        <div><span class="flag">${fmt(unresolvedPct, 1)}% of eligible chats are still unresolved 48 hours later today</span></div>`;
+        <div class="row"><span>Bot fixed it on a retry</span><div class="track"><div class="fill ok" style="width:${fixedPct}%"></div></div><span class="num">${fmt(fixedPct, 1)}%</span></div>
+        <div class="row"><span>Eligible and still unresolved</span><div class="track"><div class="fill warn" style="width:${stuckPct}%"></div></div><span class="num">${fmt(stuckPct, 1)}%</span></div>
+        <p class="flag">${fmt(unresolvedPct, 1)}% of eligible chats are still unresolved 48 hours later today. The callback targets them.</p>`;
       const perWeek = byHour.map((n) => n / D.weeks), max = Math.max(...perWeek, 1);
       const top = [...perWeek].sort((a, b) => b - a)[4];
       $("hours").innerHTML = perWeek.map((v, h) => `<div class="${v >= top && v > 0 ? "peak" : ""}" style="height:${(100 * v / max).toFixed(1)}%" title="${h}:00, ${fmt(v, 1)} a week"></div>`).join("");
       $("hours").setAttribute("aria-label", `Busiest hour ${perWeek.indexOf(Math.max(...perWeek))}:00 with ${fmt(Math.max(...perWeek), 1)} eligible chats a week`);
-      track("step_done", { step: "sizing_changed" });
+      renderTable();
     }
     $("axis").innerHTML = Array.from({ length: 24 }, (_, h) => `<span>${h}</span>`).join("");
-    fetch("sizing.json").then((r) => r.json()).then((d) => {
-      D = d;
-      $("src-note").textContent = `Simulated, not Zomato data: ${fmt(d.sessions)} sample support chats over ${d.weeks} weeks, shaped by app reviews. The rates are my assumptions. Numbers are shown per 10,000 chats. The SQL below counts them.`;
-      document.querySelectorAll(".controls input").forEach((i) => (i.oninput = recompute));
-      recompute();
-    });
+
+    // ---- The chats table: search, order state, issue, "gets the card", sortable, 100 rows at a time. ----
+    const T = { q: "", state: "", issue: "", gets: false, sort: { key: "failed", dir: -1 }, limit: 100 };
+    const STATE = { active: "Active", delivered: "Delivered", cancelled: "Cancelled", no_order: "No order" };
+    const ENDED = { bot: "Bot, on a retry", email: "Told to email", none: "Left the chat" };
+    const issueText = (s) => s[0].toUpperCase() + s.slice(1).replace(/_/g, " ");
+    function cardFor(c, R) {
+      if (!R.states.includes(c.state)) return ["Not for this order state", "off"];
+      if (c.failed < R.minFailed) return [`Not yet: ${c.failed} failure${c.failed > 1 ? "s" : ""}`, "off"];
+      return ["Gets the card", "ok"];
+    }
+    function renderTable() {
+      const R = rule(), q = T.q.trim().toLowerCase();
+      const rows = D.list.map((c) => ({ ...c, card: cardFor(c, R) }))
+        .filter((c) => (!q || `${c.id} ${issueText(c.issue)}`.toLowerCase().includes(q)) && (!T.state || c.state === T.state)
+          && (!T.issue || c.issue === T.issue) && (!T.gets || c.card[1] === "ok"));
+      const val = (c, k) => (k === "rule" ? c.card[0] : k === "by" ? ENDED[c.by] : c[k]);
+      rows.sort((a, b) => { const x = val(a, T.sort.key), y = val(b, T.sort.key); return (x < y ? -1 : x > y ? 1 : 0) * T.sort.dir || a.id - b.id; });
+      $("chats").querySelectorAll("th").forEach((th) => { const k = th.querySelector(".th-sort").dataset.key;
+        th.setAttribute("aria-sort", k === T.sort.key ? (T.sort.dir > 0 ? "ascending" : "descending") : "none"); });
+      $("count").textContent = `${rows.length} of ${D.list.length} chats`;
+      const body = $("chats").tBodies[0]; body.innerHTML = "";
+      $("more").hidden = rows.length <= T.limit;
+      $("more-note").textContent = `Showing ${Math.min(T.limit, rows.length)} of ${rows.length}`;
+      if (!rows.length) {
+        const tr = el("tr"), td = el("td", "state"); td.colSpan = 9;
+        td.append(el("div", "", "No chats match these filters. "));
+        const clear = el("button", "btn", "Clear filters"); clear.onclick = clearFilters; td.append(clear);
+        tr.append(td); body.append(tr); return;
+      }
+      for (const c of rows.slice(0, T.limit)) {
+        const tag = el("td"); tag.append(el("span", "tag " + c.card[1], c.card[0]));
+        const tr = el("tr");
+        tr.append(el("td", "num", `#${c.id}`), el("td", "n", `${String(c.hour).padStart(2, "0")}:00`), el("td", "", STATE[c.state]),
+          el("td", "", issueText(c.issue)), el("td", "n", c.failed), el("td", "", ENDED[c.by]),
+          el("td", "", c.res ? "Yes" : "No"), el("td", "", c.reord ? "Yes" : "No"), tag);
+        body.append(tr);
+      }
+    }
+    function clearFilters() { Object.assign(T, { q: "", state: "", issue: "", gets: false, limit: 100 });
+      $("q").value = ""; $("ostate").value = ""; $("issue").value = ""; $("gets").checked = false; renderTable(); }
+    $("chats").querySelectorAll(".th-sort").forEach((b) => (b.onclick = () => {
+      const k = b.dataset.key; T.sort.dir = T.sort.key === k ? -T.sort.dir : (["id", "hour", "state", "issue", "by", "rule"].includes(k) ? 1 : -1); T.sort.key = k;
+      track("feature_used", { feature: "sort", key: k }); renderTable();
+    }));
+    $("morebtn").onclick = () => { T.limit += 100; renderTable(); };
+
+    // ---- Load the data: loading (skeleton rows), error (Retry) and ready states. ----
+    function fail() {
+      const body = $("chats").tBodies[0]; body.innerHTML = "";
+      const tr = el("tr"), td = el("td", "state"); td.colSpan = 9;
+      td.append(el("div", "", "Couldn't load the sample chats. "));
+      const retry = el("button", "btn", "Retry"); retry.onclick = load; td.append(retry);
+      tr.append(td); body.append(tr);
+    }
+    function load() {
+      fetch("sizing.json").then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => {
+        D = d;
+        D.list = d.chats.map(([id, hour, state, issue, failed, by, res, reord]) => ({ id, hour, state, issue, failed, by, res, reord }));
+        if ($("issue").options.length === 1) [...new Set(D.list.map((c) => c.issue))].sort().forEach((i) => $("issue").add(new Option(issueText(i), i)));
+        $("src-note").textContent = `Simulated, not Zomato data: ${fmt(d.sessions)} sample support chats over ${d.weeks} weeks, shaped by app reviews. The rates are my assumptions. The SQL below counts them.`;
+        document.querySelectorAll(".rulebar input").forEach((i) => (i.oninput = () => { recompute(); track("step_done", { step: "sizing_changed" }); }));
+        $("q").oninput = () => { T.q = $("q").value; T.limit = 100; renderTable(); };
+        $("ostate").onchange = () => { T.state = $("ostate").value; T.limit = 100; renderTable(); };
+        $("issue").onchange = () => { T.issue = $("issue").value; T.limit = 100; renderTable(); };
+        $("gets").onchange = () => { T.gets = $("gets").checked; T.limit = 100; renderTable(); };
+        recompute();
+      }).catch(fail);
+    }
+    load();
   </script>
   <script src="guide.js"></script>
   <script>
@@ -467,7 +648,7 @@
     Guide.init({
       reset: () => {
         showView("cust"); document.getElementById("m-new").checked = true; mode = "new"; step = 0; requested = false; renderChat();
-        const f2 = document.getElementById("f2"); f2.checked = true; f2.dispatchEvent(new Event("change", { bubbles: true }));
+        const f2 = document.getElementById("f2"); f2.checked = true; f2.dispatchEvent(new Event("input", { bubbles: true })); if (D) clearFilters();
       },
       steps: [
         { el: "#chat .replies .btn", text: "Tap the reply in the chat", why: "You're the customer with a late order, asking the support bot for help.", done: () => step >= 2 },
@@ -476,6 +657,7 @@
         { el: "label[for=m-today]", text: "Now tap \"Today's app\" to compare", why: "The same chat as the app works today: it ends with no way to reach a person.", done: () => mode === "today" },
         { el: "#viewtoggle", text: "Flip this switch to the Zomato team view", why: "Who gets the callback card, and what it costs.", done: () => !document.getElementById("team").hidden },
         { el: "label[for=f1]", text: "Show the card after 1 bot failure", why: "More customers get the card; see how the agent hours change.", done: () => failsNow() !== "2" },
+        { el: "label.chk", text: "Tick \"Gets the card\"", why: "Last week's chats that would see the callback card under this rule, one row each.", done: () => T.gets },
         { el: ".verify", text: "Every number links to its SQL and CSV here", why: "That's the whole prototype. Tap \"Guide me\" any time to go again.", finish: true },
       ],
     });
