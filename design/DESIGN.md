@@ -17,25 +17,19 @@ only inside the phone mock and on the primary button, with the "not affiliated" 
 
 ## Design system
 
-Same system as the redBus prototype, where two directions were compared and the timetable was chosen (21 Dec 2026).
+Restyled on 24 Dec 2026 to the Hub design master (`templates/design`, the same master as the redBus project). It is
+built on the core tokens of Astryx, Meta's design system. The earlier design is in git history.
 
-- **Direction:** a bus timetable. Ruled sections with a heavy top line instead of boxed cards, small uppercase
-  labels, warm paper and ink rather than grey.
-- **Type:** IBM Plex Sans for text, IBM Plex Mono for times and counts (like a departure board). Sizes 11, 12,
-  13, 14, 16 and 18 px. One weight for headings (600).
-- **Spacing:** 4 px grid (4, 8, 12, 16, 24, 40).
-- **Radius:** 2 px for controls. The phone keeps the app's own 12 px cards and pill buttons.
-- **Colour, page shell:** paper `#f5f2ec` and ink `#1c1b19` in light; near-black `#0f0f0e` in dark (default).
-  One accent, Zomato's red (`#e23744`), for the primary action and the active sort. Status colours: green for
-  positive, amber for warning, red for negative.
-- **Colour, phone:** always light, like the real app, whatever the page theme. The chat CSS is Zomato's own style.
-- **Flowchart:** two routes drawn as stops on a line. Failing stops are red, the new step is a filled ink stop,
-  the outcome a filled green stop.
-- **Layout:** customer view puts the phone first and the order as a ticket stub beside it. Team view keeps the
-  rule and its 5 numbers in a sticky sidebar; the table of last week's support chats is the main column, 100
-  rows at a time.
-- **Charts:** grey = today, green = what the rescue adds, track = not rebooked. Labels are on the bars.
-- **Motion:** one gentle pulse on the next action, and none at all with reduced motion.
+- **Theme:** light by default; dark stays behind the theme switch and is remembered.
+- **Stage band:** one dark band at the top, the only dark surface in light mode: the headline, the main number and
+  the flowchart in a white card.
+- **Type:** Lexend, the font on Zomato's website. Sizes 12 to 42 px, sentence-case labels.
+- **Colour:** page `#f1f4f7`, white surfaces, text `#0a1317` and `#445564`. One accent, Zomato's colour
+  (`#e23744`). Status colours are Astryx's.
+- **Depth:** by stacking. Flat cards get a border, raised content the low or medium shadow, the phone a device shadow.
+- **Radius and controls:** radii 8, 12 and 16 px; buttons 36 px tall.
+- **Phone:** always light, in Zomato's own app look, unchanged.
+- **Layout:** nothing overlaps; no disclaimer footer.
 
 ## States covered
 
